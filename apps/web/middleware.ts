@@ -26,6 +26,20 @@ function setDubCookie(response: NextResponse, dubId: string, request: NextReques
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
+
+  // surgent.dev's marketing pages now send anyone not signed in to Surgent to Superclerk, which says hello. Sign-in,
+  // checkout, legal and app pages stay, so existing accounts and their buyers keep working. A 307, because the answer
+  // depends on the session cookie, so a browser must not remember it.
+  if (
+    request.nextUrl.hostname === 'surgent.dev' &&
+    (path === '/' || /^\/(signup|marketplace|inspirations)(\/|$)/.test(path)) &&
+    !getSessionCookie(request)
+  ) {
+    return NextResponse.redirect(
+      'https://superclerk.com/?utm_source=surgent.dev&utm_medium=referral',
+    )
+  }
+
   const ref = request.nextUrl.searchParams.get('ref')?.trim()
   const dubId = request.nextUrl.searchParams.get(DUB_COOKIE_NAME)?.trim()
 
